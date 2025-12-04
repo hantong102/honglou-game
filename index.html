@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>红楼梦人物猜谜 | 古典文学互动游戏</title>
+  <!-- 引入外部资源 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <!-- 配置Tailwind自定义主题 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            honglou: {
+              red: '#8B1A1A',       // 红楼梦主红
+              gold: '#D4AF37',      // 古典鎏金
+              jade: '#2F4F4F',      // 墨玉绿
+              paper: '#F5F0E6',     // 宣纸色
+              ink: '#231F20'        // 墨色
+            },
+          },
+          fontFamily: {
+            song: ['"SimSun"', '"STSong"', 'serif'],    // 宋体
+            kai: ['"KaiTi"', '"STKaiti"', 'cursive']    // 楷体
+          },
+          backgroundImage: {
+            'honglou-pattern': "url('https://picsum.photos/id/175/1920/1080')", // 古画风格背景
+          }
+        },
+      }
+    }
+  </script>
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .text-shadow {
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+      }
+      .bg-blur {
+        backdrop-filter: blur(8px);
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+      }
+      .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .ink-brush {
+        position: relative;
+      }
+      .ink-brush::after {
+        content: '';
+        position: absolute;
+        bottom: -4px;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background: linear-gradient(90deg, transparent, theme('colors.honglou.gold'), transparent);
+      }
+    }
+  </style>
+</head>
+<body class="bg-honglou-pattern bg-cover bg-center min-h-screen font-song text-honglou-ink flex flex-col">
+  <!-- 页面遮罩 -->
+  <div class="absolute inset-0 bg-honglou-ink/60 z-0"></div>
+
+  <!-- 头部区域 -->
+  <header class="relative z-10 py-6 px-4 md:px-8 bg-honglou-jade/80 bg-blur border-b-2 border-honglou-gold">
+    <div class="container mx-auto flex flex-col md:flex-row items-center justify-between">
+      <div class="text-center md:text-left mb-4 md:mb-0">
+        <h1 class="text-[clamp(1.8rem,5vw,2.8rem)] font-kai font-bold text-honglou-gold ink-brush">红楼梦人物猜谜</h1>
+        <p class="text-honglou-paper/90 mt-2 text-sm md:text-base">品金陵十二钗，猜红楼梦中人</p>
+      </div>
+      <div class="flex items-center gap-4">
+        <button id="ruleBtn" class="px-4 py-2 bg-honglou-gold/20 hover:bg-honglou-gold/40 text-honglou-paper rounded-md transition-all duration-300 flex items-center gap-2">
+          <i class="fa fa-book"></i> 游戏规则
+        </button>
+        <button id="resetBtn" class="px-4 py-2 bg-honglou-red/30 hover:bg-honglou-red/50 text-honglou-paper rounded-md transition-all duration-300 flex items-center gap-2">
+          <i class="fa fa-refresh"></i> 重新开始
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区域 -->
+  <main class="relative z-10 flex-grow container mx-auto px-4 md:px-8 py-8 flex flex-col items-center justify-center">
+    <!-- 游戏状态信息 -->
+    <div class="w-full max-w-3xl bg-honglou-paper/90 rounded-lg shadow-xl p-6 mb-8 border-2 border-honglou-gold/50">
+      <div class="flex flex-wrap justify-between items-center mb-4">
+        <div class="flex items-center gap-3 mb-2 md:mb-0">
+          <span class="text-honglou-jade font-bold text-lg">当前题目：</span>
+          <span id="currentQuestion" class="bg-honglou-gold/20 px-3 py-1 rounded-full text-honglou-jade font-bold">1/20</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-honglou-jade font-bold text-lg">猜对题目：</span>
+          <span id="correctCount" class="bg-honglou-red/20 px-3 py-1 rounded-full text-honglou-red font-bold">0</span>
+        </div>
+      </div>
+      <div class="h-2 bg-honglou-jade/20 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-honglou-gold transition-all duration-500" style="width: 5%"></div>
+      </div>
+    </div>
+
+    <!-- 题目卡片 -->
+    <div id="questionCard" class="w-full max-w-3xl bg-honglou-paper/95 rounded-xl shadow-2xl overflow-hidden border-4 border-honglou-gold/60 transform transition-all duration-500 hover:shadow-honglou-ink/30">
+      <!-- 题目头部 -->
+      <div class="bg-honglou-jade text-honglou-paper py-4 px-6 flex items-center justify-center">
+        <h2 class="font-kai text-2xl md:text-3xl font-bold">人物描述</h2>
+      </div>
+      
+      <!-- 描述内容 -->
+      <div id="descriptionContainer" class="p-6 md:p-8 space-y-6">
+        <div class="flex items-start gap-3">
+          <i class="fa fa-heart text-honglou-red text-xl mt-1"></i>
+          <div>
+            <h3 class="font-bold text-honglou-jade mb-1">性格特质</h3>
+            <p id="personality" class="text-lg leading-relaxed">加载中...</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <i class="fa fa-bookmark text-honglou-gold text-xl mt-1"></i>
+          <div>
+            <h3 class="font-bold text-honglou-jade mb-1">关键情节</h3>
+            <p id="plot" class="text-lg leading-relaxed">加载中...</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <i class="fa fa-scroll text-honglou-jade text-xl mt-1"></i>
+          <div>
+            <h3 class="font-bold text-honglou-jade mb-1">判词节选</h3>
+            <p id="poem" class="text-lg leading-relaxed">加载中...</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 提示区域 -->
+      <div class="bg-honglou-jade/10 p-4 md:p-6 border-t-2 border-honglou-gold/30">
+        <div class="flex flex-col md:flex-row gap-4 mb-4">
+          <button id="hint1Btn" class="hint-btn px-4 py-3 bg-honglou-gold/20 hover:bg-honglou-gold/40 text-honglou-jade rounded-md transition-all duration-300 flex-1 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+            <i class="fa fa-lightbulb-o"></i> 提示一（未使用）
+          </button>
+          <button id="hint2Btn" class="hint-btn px-4 py-3 bg-honglou-gold/20 hover:bg-honglou-gold/40 text-honglou-jade rounded-md transition-all duration-300 flex-1 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+            <i class="fa fa-lightbulb-o"></i> 提示二（未使用）
+          </button>
+        </div>
+        <div id="hintContainer" class="min-h-[60px] bg-honglou-paper rounded-lg p-4 border border-honglou-gold/30 flex items-center justify-center">
+          <p class="text-honglou-jade/70 text-center">点击上方按钮获取提示（最多2次）</p>
+        </div>
+      </div>
+      
+      <!-- 答题区域 -->
+      <div class="bg-honglou-ink/5 p-6 border-t-2 border-honglou-gold/30">
+        <div class="flex flex-col gap-4">
+          <input type="text" id="answerInput" placeholder="请输入你猜的人物姓名（如：林黛玉）" 
+                 class="px-4 py-3 border-2 border-honglou-gold/50 rounded-md focus:outline-none focus:border-honglou-gold focus:ring-2 focus:ring-honglou-gold/30 text-lg font-song">
+          <div class="flex gap-4">
+            <button id="submitBtn" class="flex-1 px-6 py-3 bg-honglou-red hover:bg-honglou-red/80 text-white rounded-md transition-all duration-300 font-bold text-lg flex items-center justify-center gap-2">
+              <i class="fa fa-check"></i> 提交答案
+            </button>
+            <button id="nextBtn" class="flex-1 px-6 py-3 bg-honglou-jade hover:bg-honglou-jade/80 text-white rounded-md transition-all duration-300 font-bold text-lg flex items-center justify-center gap-2 hidden">
+              <i class="fa fa-arrow-right"></i> 下一题
+            </button>
+          </div>
+          <div id="feedbackContainer" class="mt-2 min-h-[24px]">
+            <p id="feedbackText" class="text-center font-bold"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 游戏结束弹窗 -->
+    <div id="gameOverModal" class="fixed inset-0 bg-honglou-ink/80 flex items-center justify-center z-50 hidden">
+      <div class="bg-honglou-paper rounded-xl shadow-2xl max-w-md w-full mx-4 border-4 border-honglou-gold p-8 transform transition-all duration-500 scale-95 opacity-0" id="modalContent">
+        <div class="text-center space-y-6">
+          <div class="inline-block p-4 bg-honglou-gold/20 rounded-full">
+            <i class="fa fa-trophy text-5xl text-honglou-gold"></i>
+          </div>
+          <h2 class="font-kai text-3xl font-bold text-honglou-jade ink-brush">游戏结束</h2>
+          <div class="space-y-3">
+            <p class="text-xl text-honglou-ink">你一共答对了 <span id="finalCorrectCount" class="text-honglou-red font-bold text-2xl">0</span> 道题</p>
+            <p class="text-lg text-honglou-jade/80" id="finalComment"></p>
+          </div>
+          <button id="restartBtn" class="w-full px-6 py-3 bg-honglou-red hover:bg-honglou-red/80 text-white rounded-md transition-all duration-300 font-bold text-lg flex items-center justify-center gap-2 mx-auto">
+            <i class="fa fa-refresh"></i> 重新挑战
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 规则弹窗 -->
+  <div id="ruleModal" class="fixed inset-0 bg-honglou-ink/80 flex items-center justify-center z-50 hidden">
+    <div class="bg-honglou-paper rounded-xl shadow-2xl max-w-2xl w-full mx-4 border-4 border-honglou-gold p-8">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="font-kai text-2xl md:text-3xl font-bold text-honglou-jade ink-brush">游戏规则</h2>
+        <button id="closeRuleBtn" class="text-honglou-ink/50 hover:text-honglou-red text-2xl transition-colors">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="space-y-4 text-lg leading-relaxed">
+        <p>1. 本游戏包含20道《红楼梦》核心人物猜谜题，覆盖金陵十二钗及贾府关键成员</p>
+        <p>2. 每题将提供「性格特质、关键情节、判词节选」三类核心线索</p>
+        <p>3. 若猜不出可点击提示按钮，每题最多可获取2次提示，提示内容均源自原著</p>
+        <p>4. 输入人物姓名后点击"提交答案"，系统将判断正误并给出反馈</p>
+        <p>5. 答对后可点击"下一题"继续挑战，答错可重新输入答案</p>
+        <p>6. 完成所有题目后，系统将统计得分并给出评价</p>
+        <p class="text-honglou-red font-bold">温馨提示：人物姓名需与原著一致（如"薛宝钗"不可简称为"宝钗"）</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 页脚区域 -->
+  <footer class="relative z-10 py-4 px-4 bg-honglou-jade/80 bg-blur border-t-2 border-honglou-gold">
+    <div class="container mx-auto text-center text-honglou-paper/90">
+      <p>© 2025 红楼梦人物猜谜游戏 | 基于古典名著《红楼梦》改编</p>
+    </div>
+  </footer>
+
+  <!-- 核心脚本 -->
+  <script>
+    // 题目数据（包含20道题，每道题含性格、情节、判词、提示1、提示2、答案）
+    const questionData = [
+      {
+        personality: "敏感多疑、孤傲清高，常以尖刻言辞掩饰内心脆弱，才华横溢且多愁善感",
+        plot: "寄居荣国府，自号'潇湘妃子'，在大观园中葬花吟哦'花谢花飞飞满天'，与宝玉有着深厚的木石前盟",
+        poem: "可叹停机德，堪怜咏絮才。玉带林中挂，金簪雪里埋",
+        hint1: "她房中满是绿竹，爱读《西厢记》，曾教香菱学诗",
+        hint2: "临终前喊出'宝玉，宝玉，你好...'，泪尽而逝，年仅十八",
+        answer: "林黛玉"
+      },
+      {
+        personality: "端庄温婉、处事圆融，随分从时且通达事理，秉持'女子无才便是德'的信条",
+        plot: "协助王夫人打理荣国府内务，佩戴金锁，与宝玉有'金玉良缘'之说，曾劝解黛玉放下孤高",
+        poem: "可叹停机德，堪怜咏絮才。玉带林中挂，金簪雪里埋",
+        hint1: "她是薛姨妈的女儿，薛蟠的妹妹，出身四大家族之薛家",
+        hint2: "判词配图为'两人放风筝，一片大海，一只大船'，最终独守空闺",
+        answer: "薛宝钗"
+      },
+      {
+        personality: "精明强干、泼辣张扬，善于察言观色且心机深沉，做事雷厉风行",
+        plot: "协理宁国府时整治乱象、令行禁止，弄权铁槛寺、毒设相思局，人称'凤辣子'",
+        poem: "凡鸟偏从末世来，都知爱慕此生才。一从二令三人木，哭向金陵事更哀",
+        hint1: "她是王夫人的内侄女，贾琏的妻子，管理荣国府日常事务",
+        hint2: "她生有一女名为巧姐，最终因机关算尽而众叛亲离",
+        answer: "王熙凤"
+      },
+      {
+        personality: "清冷孤傲、才华内敛，追求洁净却身处尘嚣，心性高洁且不屑俗务",
+        plot: "带发修行于大观园栊翠庵，自称'槛外人'，以梅花雪水冲泡老君眉款待宝玉等人",
+        poem: "欲洁何曾洁，云空未必空。可怜金玉质，终陷淖泥中",
+        hint1: "她的法器中有一支点犀䥽，曾赠与宝玉作为生日礼物",
+        hint2: "判词配图为'一块美玉，落在泥垢之中'，暗示其结局",
+        answer: "妙玉"
+      },
+      {
+        personality: "天真烂漫、憨直可爱，心无城府且性格爽朗，如男儿般洒脱",
+        plot: "贾母的侄孙女，常穿男装，醉卧芍药花丛，口中呓语酒令，与黛玉、宝钗情谊深厚",
+        poem: "富贵又何为，襁褓之间父母违。展眼吊斜晖，湘江水逝楚云飞",
+        hint1: "她自号'枕霞旧友'，曾说过'是真名士自风流'的名言",
+        hint2: "婚后不久夫亡，最终孤苦无依，是金陵十二钗之一",
+        answer: "史湘云"
+      },
+      {
+        personality: "懦弱胆小、逆来顺受，性情温和却缺乏主见，不擅反抗",
+        plot: "荣国府二小姐，被父亲贾赦抵债嫁给孙绍祖，受尽'中山狼'的折磨",
+        poem: "子系中山狼，得志便猖狂。金闺花柳质，一载赴黄粱",
+        hint1: "她是金陵十二钗之一，排行第二，人称'二木头'",
+        hint2: "抄检大观园时，她任凭丫鬟司棋被带走，毫无挽留之意",
+        answer: "贾迎春"
+      },
+      {
+        personality: "刚烈正直、嫉恶如仇，聪明伶俐且容貌出众，不屑阿谀奉承",
+        plot: "宝玉的贴身丫鬟，曾为宝玉缝补雀金裘至深夜，抄检大观园时愤怒倒箱拒搜",
+        poem: "霁月难逢，彩云易散。心比天高，身为下贱",
+        hint1: "她眉眼间有黛玉之风，深得宝玉喜爱，却因锋芒太露遭人嫉恨",
+        hint2: "最终被王夫人撵出贾府，含冤而死，宝玉为她写下《芙蓉女儿诔》",
+        answer: "晴雯"
+      },
+      {
+        personality: "温柔和顺、处事周到，心地善良且逆来顺受，恪尽职守",
+        plot: "宝玉的首席丫鬟，曾袭人警幻，处处体贴照顾宝玉，深得王夫人信任",
+        poem: "枉自温柔和顺，空云似桂如兰。堪羡优伶有福，谁知公子无缘",
+        hint1: "她是金陵十二钗又副册中的人物，原名花珍珠",
+        hint2: "最终嫁给戏子蒋玉菡，与宝玉缘分终结",
+        answer: "袭人"
+      },
+      {
+        personality: "容貌绝美、性情温婉，心思细腻却命运多舛，与宝玉有朦胧情愫",
+        plot: "宁国府贾蓉之妻，深得贾母喜爱，被赞'品格端方'，临终前向王熙凤托梦",
+        poem: "情天情海幻情身，情既相逢必主淫。漫言不肖皆荣出，造衅开端实在宁",
+        hint1: "她是秦业的养女，小名可卿，是《红楼梦》中命运神秘的人物",
+        hint2: "托梦时预言贾府'三春去后诸芳尽，各自须寻各自门'",
+        answer: "秦可卿"
+      },
+      {
+        personality: "表面温和、实则城府极深，信奉礼教且处事谨慎，重视家族利益",
+        plot: "荣国府二老爷贾政的妻子，薛宝钗的姨妈，暗中推动抄检大观园",
+        poem: "无明确判词，却是荣国府掌权者之一，主导宝玉婚姻大事",
+        hint1: "她是王薛联姻的关键人物，薛蟠的舅母，对宝玉寄予厚望",
+        hint2: "她逼死金钏儿，撵走晴雯，是维护封建礼教的代表人物",
+        answer: "王夫人"
+      },
+      {
+        personality: "慈祥宽厚、通达事理，偏爱热闹且富有生活情趣，洞察人心",
+        plot: "贾府的'老祖宗'，贾赦、贾政的母亲，主导大观园的修建与宴集",
+        poem: "无专门判词，见证了贾府从鼎盛到衰落的全过程",
+        hint1: "她曾带刘姥姥游大观园，喜欢听戏、吃螃蟹，疼爱黛玉和宝玉",
+        hint2: "人称'史太君'，是史湘云的姑奶奶，四大家族史家的代表",
+        answer: "贾母"
+      },
+      {
+        personality: "迂腐固执、古板保守，一心追求功名仕途，重视礼教纲常",
+        plot: "荣国府二老爷，宝玉的父亲，曾因宝玉叛逆而大动家法",
+        poem: "无专门判词，是封建正统思想的代表人物",
+        hint1: "他信奉程朱理学，喜欢读书作诗，与贾赦是兄弟关系",
+        hint2: "他清正廉洁却缺乏治家之才，最终导致贾府衰败",
+        answer: "贾政"
+      },
+      {
+        personality: "骄奢淫逸、好色贪财，昏庸无能且毫无担当，对母亲不孝",
+        plot: "荣国府大老爷，贾母的长子，贾琏的父亲，为五千两银子卖女迎春",
+        poem: "无专门判词，是贾府腐朽堕落的代表",
+        hint1: "他曾想娶贾母的丫鬟鸳鸯为妾，被鸳鸯坚决拒绝",
+        hint2: "最终因贪赃枉法被革职抄家，落得悲惨下场",
+        answer: "贾赦"
+      },
+      {
+        personality: "温柔平和、处事公正，聪明伶俐且心地善良，不卑不亢",
+        plot: "王熙凤的陪嫁丫鬟，后被扶正为贾琏之妻，人称'平姑娘'",
+        poem: "无明确判词，是金陵十二钗副册中的人物",
+        hint1: "她曾为香菱解围，拒绝贾琏的无理要求，是王熙凤的'左膀右臂'",
+        hint2: "她在王熙凤病后协助打理家务，深得上下敬重",
+        answer: "平儿"
+      },
+      {
+        personality: "孤高自许、正直刚烈，不慕荣华且坚守气节，忠于贾母",
+        plot: "贾母的贴身丫鬟，深得宠爱，拒绝贾赦求娶并当众剪发明志",
+        poem: "无明确判词，是金陵十二钗又副册中的人物",
+        hint1: "她的名字与'鸳鸯鸟'相关，协助贾母打理财物",
+        hint2: "贾母去世后，她不愿侍奉他人，殉主自尽",
+        answer: "鸳鸯"
+      },
+      {
+        personality: "天真无邪、单纯善良，才华初露却命运坎坷，逆来顺受",
+        plot: "本名甄英莲，谐音'真应怜'，自幼被拐卖，后被薛蟠强买为妾",
+        poem: "根并荷花一茎香，平生遭际实堪伤。自从两地生孤木，致使香魂返故乡",
+        hint1: "她是金陵十二钗副册中的人物，拜黛玉为师学诗",
+        hint2: "她擅长作诗，道号'菱洲'，最终被夏金桂折磨致死",
+        answer: "香菱"
+      },
+      {
+        personality: "孤僻冷漠、看破红尘，不喜与人交往，偏爱绘画",
+        plot: "宁国府贾敬之女，贾珍的妹妹，奉贾母之命绘制《大观园图》",
+        poem: "勘破三春景不长，缁衣顿改昔年妆。可怜绣户侯门女，独卧青灯古佛旁",
+        hint1: "她是金陵十二钗之一，目睹贾府乱象后决心出家为尼",
+        hint2: "她性格孤僻，曾说'我清清白白的一个人，何必叫你们带累坏了我'",
+        answer: "贾惜春"
+      },
+      {
+        personality: "精明强干、有心计且野心勃勃，不甘于平凡，性格刚烈",
+        plot: "荣国府三小姐，赵姨娘所生，曾代理王熙凤协理家务推行改革",
+        poem: "才自精明志自高，生于末世运偏消。清明涕送江边望，千里东风一梦遥",
+        hint1: "她人称'玫瑰花'，自号'蕉下客'，是金陵十二钗之一",
+        hint2: "她最终远嫁海外成为王妃，判词配图为'两人放风筝，一片大海'",
+        answer: "贾探春"
+      },
+      {
+        personality: "荒淫无道、昏聩无能，沉迷酒色且毫无廉耻，治家无方",
+        plot: "宁国府当家人，贾敬之子，贾蓉的父亲，主持秦可卿奢华葬礼",
+        poem: "无专门判词，是宁国府衰败的罪魁祸首",
+        hint1: "他与儿媳秦可卿有不伦之情，常与贾赦、贾琏等人鬼混",
+        hint2: "他父亲贾敬一心修道，宁国府事务全由他打理",
+        answer: "贾珍"
+      },
+      {
+        personality: "叛逆不羁、追求自由，厌恶科举仕途，主张'女儿是水做的骨肉'",
+        plot: "荣国府贾政与王夫人之子，衔玉而生，深得贾母宠爱，最终出家为僧",
+        poem: "无明确判词，是《红楼梦》核心男主角",
+        hint1: "他与林黛玉有'木石前盟'，与薛宝钗有'金玉良缘'",
+        hint2: "他曾在太虚幻境中翻阅'金陵十二钗判词'，预知众女子命运",
+        answer: "贾宝玉"
+      }
+    ];
+
+    // 全局状态变量
+    let currentIndex = 0;
+    let correctCount = 0;
+    let hintUsed = 0;
+    let gameOver = false;
+
+    // DOM元素获取
+    const currentQuestionEl = document.getElementById('currentQuestion');
+    const correctCountEl = document.getElementById('correctCount');
+    const progressBarEl = document.getElementById('progressBar');
+    const personalityEl = document.getElementById('personality');
+    const plotEl = document.getElementById('plot');
+    const poemEl = document.getElementById('poem');
+    const hint1Btn = document.getElementById('hint1Btn');
+    const hint2Btn = document.getElementById('hint2Btn');
+    const hintContainerEl = document.getElementById('hintContainer');
+    const answerInputEl = document.getElementById('answerInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const feedbackTextEl = document.getElementById('feedbackText');
+    const gameOverModalEl = document.getElementById('gameOverModal');
+    const modalContentEl = document.getElementById('modalContent');
+    const finalCorrectCountEl = document.getElementById('finalCorrectCount');
+    const finalCommentEl = document.getElementById('finalComment');
+    const restartBtn = document.getElementById('restartBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const ruleBtn = document.getElementById('ruleBtn');
+    const ruleModalEl = document.getElementById('ruleModal');
+    const closeRuleBtn = document.getElementById('closeRuleBtn');
+
+    // 初始化当前题目
+    function initCurrentQuestion() {
+      const question = questionData[currentIndex];
+      personalityEl.textContent = question.personality;
+      plotEl.textContent = question.plot;
+      poemEl.textContent = question.poem;
+      currentQuestionEl.textContent = `${currentIndex + 1}/${questionData.length}`;
+      progressBarEl.style.width = `${((currentIndex + 1) / questionData.length) * 100}%`;
+      
+      // 重置提示状态
+      hintUsed = 0;
+      hint1Btn.disabled = false;
+      hint2Btn.disabled = true;
+      hint1Btn.innerHTML = '<i class="fa fa-lightbulb-o"></i> 提示一（未使用）';
+      hint2Btn.innerHTML = '<i class="fa fa-lightbulb-o"></i> 提示二（未使用）';
+      hintContainerEl.innerHTML = '<p class="text-honglou-jade/70 text-center">点击上方按钮获取提示（最多2次）</p>';
+      
+      // 重置答题区域
+      answerInputEl.value = '';
+      feedbackTextEl.textContent = '';
+      feedbackTextEl.className = 'text-center font-bold';
+      submitBtn.classList.remove('hidden');
+      nextBtn.classList.add('hidden');
+      
+      // 聚焦输入框
+      answerInputEl.focus();
+    }
+
+    // 检查答案
+    function checkAnswer() {
+      const userAnswer = answerInputEl.value.trim();
+      const correctAnswer = questionData[currentIndex].answer;
+      
+      if (userAnswer === '') {
+        feedbackTextEl.textContent = '请输入答案后再提交！';
+        feedbackTextEl.className = 'text-center font-bold text-orange-500';
+        return;
+      }
+      
+      if (userAnswer === correctAnswer) {
+        // 答对
+        correctCount++;
+        correctCountEl.textContent = correctCount;
+        feedbackTextEl.textContent = `恭喜！回答正确，答案就是${correctAnswer}！`;
+        feedbackTextEl.className = 'text-center font-bold text-green-600';
+        submitBtn.classList.add('hidden');
+        nextBtn.classList.remove('hidden');
+        
+        // 如果是最后一题，显示游戏结束
+        if (currentIndex === questionData.length - 1) {
+          setTimeout(showGameOver, 1500);
+        }
+      } else {
+        // 答错
+        feedbackTextEl.textContent = `回答错误，请再试一次！提示：答案是两个或三个字的人物姓名`;
+        feedbackTextEl.className = 'text-center font-bold text-red-600';
+        answerInputEl.select();
+      }
+    }
+
+    // 下一题
+    function nextQuestion() {
+      if (currentIndex < questionData.length - 1) {
+        currentIndex++;
+        initCurrentQuestion();
+      }
+    }
+
+    // 获取提示
+    function getHint(hintIndex) {
+      const question = questionData[currentIndex];
+      const hintText = hintIndex === 1 ? question.hint1 : question.hint2;
+      
+      hintContainerEl.innerHTML = `<p class="text-honglou-jade text-lg">${hintIndex === 1 ? '提示一：' : '提示二：'}${hintText}</p>`;
+      
+      if (hintIndex === 1) {
+        hintUsed = 1;
+        hint1Btn.disabled = true;
+        hint1Btn.innerHTML = '<i class="fa fa-check"></i> 提示一（已使用）';
+        hint2Btn.disabled = false;
+      } else {
+        hintUsed = 2;
+        hint2Btn.disabled = true;
+        hint2Btn.innerHTML = '<i class="fa fa-check"></i> 提示二（已使用）';
+      }
+    }
+
+    // 显示游戏结束
+    function showGameOver() {
+      gameOver = true;
+      finalCorrectCountEl.textContent = correctCount;
+      
+      // 根据得分给出评价
+      let comment = '';
+      if (correctCount >= 18) {
+        comment = '太棒了！你简直是《红楼梦》专家，对人物了如指掌！';
+      } else if (correctCount >= 14) {
+        comment = '非常优秀！你对《红楼梦》核心人物相当熟悉，继续加油！';
+      } else if (correctCount >= 10) {
+        comment = '表现不错！你对《红楼梦》有一定了解，再接再厉！';
+      } else if (correctCount >= 6) {
+        comment = '继续努力！你对《红楼梦》人物有基础认知，多读书能更厉害哦！';
+      } else {
+        comment = '没关系！多阅读《红楼梦》原著，下次一定能取得更好的成绩！';
+      }
+      finalCommentEl.textContent = comment;
+      
+      // 显示弹窗
+      gameOverModalEl.classList.remove('hidden');
+      setTimeout(() => {
+        modalContentEl.classList.remove('scale-95', 'opacity-0');
+        modalContentEl.classList.add('scale-100', 'opacity-100');
+      }, 10);
+    }
+
+    // 重置游戏
+    function resetGame() {
+      currentIndex = 0;
+      correctCount = 0;
+      correctCountEl.textContent = correctCount;
+      gameOver = false;
+      gameOverModalEl.classList.add('hidden');
+      modalContentEl.classList.remove('scale-100', 'opacity-100');
+      modalContentEl.classList.add('scale-95', 'opacity-0');
+      initCurrentQuestion();
+    }
+
+    // 事件监听
+    submitBtn.addEventListener('click', checkAnswer);
+    nextBtn.addEventListener('click', nextQuestion);
+    hint1Btn.addEventListener('click', () => getHint(1));
+    hint2Btn.addEventListener('click', () => getHint(2));
+    restartBtn.addEventListener('click', resetGame);
+    resetBtn.addEventListener('click', resetGame);
+    ruleBtn.addEventListener('click', () => ruleModalEl.classList.remove('hidden'));
+    closeRuleBtn.addEventListener('click', () => ruleModalEl.classList.add('hidden'));
+    
+    // 键盘事件：回车提交答案
+    answerInputEl.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter' && !nextBtn.classList.contains('hidden')) {
+        nextQuestion();
+      } else if (e.key === 'Enter') {
+        checkAnswer();
+      }
+    });
+
+    // 点击遮罩关闭规则弹窗
+    ruleModalEl.addEventListener('click', (e) => {
+      if (e.target === ruleModalEl) {
+        ruleModalEl.classList.add('hidden');
+      }
+    });
+
+    // 初始化游戏
+    window.addEventListener('load', initCurrentQuestion);
+  </script>
+</body>
+</html>
